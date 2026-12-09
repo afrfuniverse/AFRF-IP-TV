@@ -20,6 +20,10 @@ These Android TV emulator captures use sample channels and a generated video sig
 
 Media3 plays the portal's stream and asks the portal for a compatible stream when direct playback fails and the server allows conversion. The **Web player** option opens the portal's player. The app displays **Now** and **Next** when the portal provides programme titles.
 
+## Run your own IPTV server
+
+The companion AFRF IP TV Server includes an administration dashboard with the signed Android TV installer and tools to upload and delete movies, episodes, and series. Its Docker Compose setup also runs the channel verification service. [Server source and installation instructions](https://github.com/afrfuniverse/AFRF-IP-TV-Server)
+
 ## Portal integration
 
 The portal serves `/tv`, with channels identified by `#channel-list .channel-card[data-channel-id]`. The app requests `/api/v1/tv/channels/{id}/playback` and uses `/api/v1/tv/channels/{id}/transcode` when compatible playback is allowed. Stream and segment URLs stay on the selected server. The playback response can include the optional string fields `now_playing` and `next_program`.
