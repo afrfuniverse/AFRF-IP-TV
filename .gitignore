@@ -1,0 +1,10 @@
+/build/
+/signing-private/
+/__pycache__/
+.env*
+*.apk
+*.aab
+*.p12
+*.jks
+*.keystore
+keypass.txt
