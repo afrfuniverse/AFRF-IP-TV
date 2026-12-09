@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Sources · {{ product_name }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>IPTV Sources</h1><p>Change the provider playlist here. The TV application never receives the original provider URL.</p></div>
+</header>
+
+<div class="source-add-grid">
+<section class="panel">
+  <div class="panel-head"><h2>Add from M3U URL</h2></div>
+  <form class="form-grid single" method="post" action="/admin/sources">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Name<input name="name" placeholder="Licensed Hotel Provider" required></label>
+    <label>M3U URL<input type="url" name="playlist_url" placeholder="https://provider.example/playlist.m3u" required></label>
+    <label>EPG / XMLTV URL <span class="muted">(optional)</span><input type="url" name="epg_url"></label>
+    {% if env == "lab" %}
+    <label class="checkbox"><input type="checkbox" name="test_only" value="true"> Mark as LAB/Test only</label>
+    {% endif %}
+    <div><button class="primary" type="submit">Add URL source</button></div>
+  </form>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Upload M3U file</h2></div>
+  <form class="form-grid single" method="post" action="/admin/sources/upload" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Name<input name="name" placeholder="HOTEL Provider" required></label>
+    <label>M3U file<input type="file" name="playlist_file" accept=".m3u,.m3u8,application/vnd.apple.mpegurl,audio/mpegurl" required></label>
+    <label>EPG / XMLTV URL <span class="muted">(optional)</span><input type="url" name="epg_url"></label>
+    {% if env == "lab" %}
+    <label class="checkbox"><input type="checkbox" name="test_only" value="true"> Mark as LAB/Test only</label>
+    {% endif %}
+    <div class="upload-note">The provider playlist is stored encrypted. Original stream URLs are never exposed in the TV app.</div>
+    <div><button class="primary" type="submit">Upload &amp; import M3U</button></div>
+  </form>
+</section>
+</div>
+
+<section class="panel">
+  <div class="panel-head"><h2>Configured sources</h2></div>
+  <div class="source-list">
+  {% for s in sources %}
+    <article class="source-card">
+      <div class="source-title">
+        <div>
+          <h3>{{ s.name }}</h3>
+          <span class="pill {% if s.test_only %}warn{% endif %}">{% if s.test_only %}TEST ONLY{% else %}PRODUCTION-CAPABLE{% endif %}</span>
+          <span class="pill {% if s.enabled %}ok{% endif %}">{% if s.enabled %}ENABLED{% else %}DISABLED{% endif %}</span>
+        </div>
+        <strong>{{ s.last_channel_count }} channels</strong>
+      </div>
+      <dl>
+        <dt>Type</dt><dd><span class="pill">{{ "M3U FILE" if s.source_type == "file" else "M3U URL" }}</span></dd>
+        <dt>Playlist</dt><dd class="mono">{{ s.playlist_url }}</dd>
+        <dt>Last sync</dt><dd>{{ s.last_sync_at or "Never" }}</dd>
+        <dt>Status</dt><dd>{% if s.last_error %}<span class="danger-text">{{ s.last_error }}</span>{% else %}Ready{% endif %}</dd>
+      </dl>
+      <div class="actions">
+        <form method="post" action="/admin/sources/{{ s.id }}/sync">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="primary" type="submit">Sync M3U</button>
+        </form>
+        <form method="post" action="/admin/sources/{{ s.id }}/toggle">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button type="submit">{% if s.enabled %}Disable{% else %}Enable{% endif %}</button>
+        </form>
+      </div>
+      <details>
+        <summary>Edit source</summary>
+        <form class="form-grid compact" method="post" action="/admin/sources/{{ s.id }}/edit">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <label>Name<input name="name" value="{{ s.name }}" required></label>
+          {% if s.source_type == "url" %}
+          <label class="wide">New M3U URL <span class="muted">(leave blank to keep current)</span><input type="url" name="playlist_url"></label>
+          {% else %}
+          <input type="hidden" name="playlist_url" value="">
+          {% endif %}
+          <label class="wide">New EPG URL <span class="muted">(optional)</span><input type="url" name="epg_url"></label>
+          <div><button type="submit">Save changes</button></div>
+        </form>
+
+        {% if s.source_type == "file" %}
+        <form class="replace-file-form" method="post" action="/admin/sources/{{ s.id }}/replace-file" enctype="multipart/form-data">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <label>Replace M3U file
+            <input type="file" name="playlist_file" accept=".m3u,.m3u8,application/vnd.apple.mpegurl,audio/mpegurl" required>
+          </label>
+          <button type="submit">Replace &amp; re-sync</button>
+        </form>
+        {% endif %}
+      </details>
+    </article>
+  {% else %}
+    <div class="empty">No source configured.</div>
+  {% endfor %}
+  </div>
+</section>
+{% endblock %}

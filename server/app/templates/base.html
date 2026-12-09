@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ product_name }}{% endblock %}</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">H</div>
+        <div><strong>{{ product_name }}</strong><small>Control Server</small></div>
+      </div>
+      <nav>
+        <a href="/admin" class="{% if request.url.path == '/admin' %}active{% endif %}">Dashboard</a>
+        <a href="/admin/sources" class="{% if '/sources' in request.url.path %}active{% endif %}">IPTV Sources</a>
+        <a href="/admin/channels" class="{% if '/channels' in request.url.path %}active{% endif %}">Channels</a>
+        <a href="/admin/vod" class="{% if '/vod' in request.url.path %}active{% endif %}">Movies & Series</a>
+        <a href="/admin/rooms" class="{% if '/rooms' in request.url.path %}active{% endif %}">Rooms</a>
+        <a href="/admin/devices" class="{% if '/devices' in request.url.path %}active{% endif %}">TV Devices</a>
+        <a href="/tv" target="_blank">TV Simulator ↗</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <span class="env">{{ env|default('LAB')|upper }}</span>
+        <form method="post" action="/logout">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="link-button" type="submit">Sign out</button>
+        </form>
+      </div>
+    </aside>
+    <main class="content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

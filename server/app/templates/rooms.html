@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Rooms · {{ product_name }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>Rooms</h1><p>Rooms are the stable identity layer. TVs can be replaced without changing room settings.</p></div>
+</header>
+
+<section class="panel">
+  <div class="panel-head"><h2>Add room</h2></div>
+  <form class="form-grid" method="post" action="/admin/rooms">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Room number<input name="number" placeholder="304" required></label>
+    <label>Display name<input name="name" placeholder="Sea View 304"></label>
+    <label>Default language
+      <select name="default_language">
+        {% for lang in languages %}
+        <option value="{{ lang.code }}">{{ lang.native_name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <div><button class="primary" type="submit">Add room</button></div>
+  </form>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Configured rooms</h2></div>
+  <table>
+    <thead><tr><th>Room</th><th>Name</th><th>Default language</th><th>TV devices</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for room in rooms %}
+      <tr>
+        <td><strong>{{ room.number }}</strong></td>
+        <td>{{ room.name or "—" }}</td>
+        <td>{{ room.default_language }}</td>
+        <td>{{ room.devices|length }}</td>
+        <td><span class="pill ok">ENABLED</span></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="muted">No rooms yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

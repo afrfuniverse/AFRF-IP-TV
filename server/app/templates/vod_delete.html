@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Confirm deletion · {{ product_name }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    {% if episode %}
+    <h1>Delete episode</h1>
+    <p>{{ title.title }} · Season {{ episode.season.season_number }} · Episode {{ episode.episode_number }}</p>
+    {% else %}
+    <h1>Delete {{ title.content_type }}</h1>
+    {% endif %}
+  </div>
+</header>
+
+<section class="panel">
+  <div class="panel-head"><h2>{{ episode.title if episode else title.title }}</h2></div>
+  <form method="post" action="{{ action }}" class="form-grid single">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    {% if episode %}
+    <p>This permanently removes the episode, its playback history, and its unshared uploaded files.</p>
+    {% elif title.content_type == 'series' %}
+    <p>This permanently removes the series, every season and episode, their playback history, and their unshared uploaded files.</p>
+    {% else %}
+    <p>This permanently removes the movie, its playback history, and its unshared uploaded files.</p>
+    {% endif %}
+    <label class="checkbox"><input type="checkbox" name="confirmed" value="true" required> I confirm this deletion.</label>
+    <div>
+      <button class="danger-button" type="submit">Delete {{ 'episode' if episode else title.content_type }}</button>
+      <a href="{{ cancel_url }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

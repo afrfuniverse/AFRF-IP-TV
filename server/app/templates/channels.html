@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Channels · {{ product_name }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>Channel Manager</h1>
+    <p>{% if tv_verified_only %}Guest TV lists approved channels that passed a playback check.{% else %}Guest TV lists approved channels. Playback checks are shown separately.{% endif %}</p>
+  </div>
+  <span class="pill">{{ total }} results</span>
+</header>
+
+<section class="panel">
+  <form class="filters" method="get" action="/admin/channels">
+    <input name="q" value="{{ filters.q }}" placeholder="Search name, group or tvg-id">
+    <select name="status">
+      <option value="">All statuses</option>
+      <option value="pending" {% if filters.status == "pending" %}selected{% endif %}>Pending</option>
+      <option value="approved" {% if filters.status == "approved" %}selected{% endif %}>Approved</option>
+      <option value="blocked" {% if filters.status == "blocked" %}selected{% endif %}>Blocked</option>
+    </select>
+    <select name="playback" aria-label="Playback status">
+      <option value="">All playback statuses</option>
+      <option value="verified" {% if filters.playback == "verified" %}selected{% endif %}>Verified</option>
+      <option value="unavailable" {% if filters.playback == "unavailable" %}selected{% endif %}>Unavailable</option>
+      <option value="unverified" {% if filters.playback == "unverified" %}selected{% endif %}>Unverified</option>
+    </select>
+    <select name="source_id">
+      <option value="">All sources</option>
+      {% for s in sources %}
+      <option value="{{ s.id }}" {% if filters.source_id == s.id %}selected{% endif %}>{{ s.name }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit">Filter</button>
+  </form>
+</section>
+
+<form method="post" action="/admin/channels/bulk">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <section class="panel">
+    <div class="bulkbar">
+      <label class="checkbox"><input id="select-all" type="checkbox"> Select page</label>
+      <div>
+        <button class="ok-button" name="action" value="approved">Approve</button>
+        <button class="danger-button" name="action" value="blocked">Block</button>
+        <button name="action" value="pending">Return to review</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th></th><th>ID</th><th>Channel</th><th>Group</th><th>Source</th><th>Status</th><th>Playback</th><th>Stream</th></tr>
+        </thead>
+        <tbody>
+          {% for ch in channels %}
+          <tr>
+            <td><input class="row-check" type="checkbox" name="channel_ids" value="{{ ch.id }}"></td>
+            <td>{{ ch.id }}</td>
+            <td>
+              <div class="channel-name">
+                {% if ch.logo %}<img src="{{ ch.logo }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% endif %}
+                <div><strong>{{ ch.name }}</strong><small>{{ ch.tvg_id or "" }}</small></div>
+              </div>
+            </td>
+            <td>{{ ch.group_title or "—" }}</td>
+            <td>{{ ch.source.name }}</td>
+            <td><span class="status {{ ch.status }}">{{ ch.status }}</span></td>
+            <td>
+              {% set check = playback_checks.get(ch.id) %}
+              {% if check and check.failures >= playback_failure_threshold %}
+                <span class="status blocked">Unavailable</span>
+              {% elif is_playback_verified(check) %}
+                <span class="status approved">Verified · {{ "FFmpeg" if check.method == "fallback" else "Direct" }}</span>
+              {% else %}
+                <span class="status pending">Unverified</span>
+              {% endif %}
+              {% if check %}<div class="muted"><time datetime="{{ check.checked_at.isoformat() }}">{{ check.checked_at.strftime("%Y-%m-%d %H:%M UTC") }}</time>{% if check.failures %} · Last check failed{% endif %}</div>{% endif %}
+            </td>
+            <td>{% if ch.status == "approved" %}<code>/stream/{{ ch.id }}</code><a class="media-link" href="/admin/channels/{{ ch.id }}/media">Media</a>{% else %}<span class="muted">Approve first</span>{% endif %}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="8" class="muted">No channels match this filter.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</form>
+
+<div class="pager">
+  {% if page > 1 %}<a href="?page={{ page-1 }}{% if filters.status %}&status={{ filters.status }}{% endif %}{% if filters.source_id %}&source_id={{ filters.source_id }}{% endif %}{% if filters.q %}&q={{ filters.q|urlencode }}{% endif %}{% if filters.playback %}&playback={{ filters.playback|urlencode }}{% endif %}">← Previous</a>{% endif %}
+  <span>Page {{ page }} / {{ pages }}</span>
+  {% if page < pages %}<a href="?page={{ page+1 }}{% if filters.status %}&status={{ filters.status }}{% endif %}{% if filters.source_id %}&source_id={{ filters.source_id }}{% endif %}{% if filters.q %}&q={{ filters.q|urlencode }}{% endif %}{% if filters.playback %}&playback={{ filters.playback|urlencode }}{% endif %}">Next →</a>{% endif %}
+</div>
+{% endblock %}

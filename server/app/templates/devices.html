@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}TV Devices · {{ product_name }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>TV Devices</h1><p>LAB simulator devices appear here automatically. Assign each device to a room.</p></div>
+</header>
+
+<section class="panel">
+  <div class="panel-head"><h2>Devices</h2></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Device</th><th>Platform</th><th>Language</th><th>Room</th><th>Last seen</th><th>Assign</th></tr></thead>
+      <tbody>
+        {% for d in devices %}
+        <tr>
+          <td><strong>{{ d.display_name or "TV" }}</strong><small class="mono" style="display:block;color:var(--muted)">{{ d.device_uid }}</small></td>
+          <td>{{ d.platform }}</td>
+          <td>{{ d.language_code or "—" }}</td>
+          <td>{{ d.room.number if d.room else "Unassigned" }}</td>
+          <td>{{ d.last_seen_at or "—" }}</td>
+          <td>
+            <form method="post" action="/admin/devices/{{ d.id }}/assign" style="display:flex;gap:8px">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <select name="room_id">
+                <option value="">Unassigned</option>
+                {% for room in rooms %}
+                <option value="{{ room.id }}" {% if d.room_id == room.id %}selected{% endif %}>{{ room.number }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit">Save</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="muted">No devices yet. Open /tv to create the first LAB simulator device.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

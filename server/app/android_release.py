@@ -1,0 +1,4 @@
+APK_VERSION = "1.1.0"
+APK_FILENAME = f"AFRF-IP-TV-{APK_VERSION}.apk"
+APK_URL = f"https://github.com/afrfuniverse/AFRF-IP-TV/releases/download/v{APK_VERSION}/{APK_FILENAME}"
+APK_SHA256 = "deb22748b4a02cb85b845c62c46a0c67a11d057e55832612524d82a3dc844078"

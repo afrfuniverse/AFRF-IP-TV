@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}{{ title.title }} · VOD{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><a class="muted" href="/admin/vod">← Movies & Series</a><h1>{{ title.title }}</h1><p>{{ title.content_type|upper }} · ID {{ title.id }}</p></div>
+  <span class="status {{ 'approved' if available else 'pending' }}">{{ 'AVAILABLE TO TV' if available else 'NOT AVAILABLE' }}</span>
+</header>
+{% if vod_notice %}<div class="policy" role="status">{{ vod_notice }}</div>{% endif %}
+
+<div class="vod-detail-grid">
+<section class="panel">
+  <div class="panel-head"><h2>Metadata</h2></div>
+  <form class="form-grid single" method="post" action="/admin/vod/{{ title.id }}/edit">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Title<input name="title" value="{{ title.title }}" required></label>
+    <label>Original title<input name="original_title" value="{{ title.original_title or '' }}"></label>
+    <label>Description<textarea name="description" rows="4">{{ title.description or '' }}</textarea></label>
+    <label>Year<input type="number" name="year" value="{{ title.year or '' }}"></label>
+    <label>Genre<input name="genre" value="{{ title.genre or '' }}"></label>
+    <label>Age rating<input name="age_rating" value="{{ title.age_rating or '' }}"></label>
+    <label>Poster URL<input type="url" name="poster_url" value="{{ title.poster_url or '' }}"></label>
+    <label>Backdrop URL<input type="url" name="backdrop_url" value="{{ title.backdrop_url or '' }}"></label>
+    <label class="checkbox"><input type="checkbox" name="featured" value="true" {% if title.featured %}checked{% endif %}> Featured</label>
+    <label class="checkbox"><input type="checkbox" name="published" value="true" {% if title.published %}checked{% endif %}> Published</label>
+    <button class="primary" type="submit">Save metadata</button>
+  </form>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>License gate</h2></div>
+  <div class="license-summary">
+    {% if title.test_only and env == 'lab' %}<div class="policy"><strong>LAB/Test title</strong><span>License is bypassed only while APP_ENV=lab.</span></div>{% endif %}
+    {% for lic in title.licenses %}
+    <div class="license-card"><strong>{{ lic.provider }}</strong><span>{{ lic.valid_from or 'Open start' }} → {{ lic.valid_until or 'Open end' }}</span><span>{{ lic.territory or 'No territory set' }}</span><span>Hospitality: {{ 'YES' if lic.hospitality_allowed else 'NO' }} · In-room VOD: {{ 'YES' if lic.in_room_vod_allowed else 'NO' }}</span>{% if lic.season_id %}<span>Season scope: ID {{ lic.season_id }}</span>{% endif %}</div>
+    {% else %}<p class="muted">No license recorded.</p>{% endfor %}
+  </div>
+  <form class="form-grid single" method="post" action="/admin/vod/{{ title.id }}/licenses">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Provider<input name="provider" required></label>
+    <label>License / contract no.<input name="license_number"></label>
+    {% if title.content_type == 'series' %}<label>Scope<select name="season_id"><option value="">Whole series</option>{% for season in title.seasons %}<option value="{{ season.id }}">Season {{ season.season_number }}</option>{% endfor %}</select></label>{% endif %}
+    <label>Valid from<input type="date" name="valid_from"></label>
+    <label>Valid until<input type="date" name="valid_until"></label>
+    <label>Territory<input name="territory" placeholder="Northern Cyprus"></label>
+    <label class="checkbox"><input type="checkbox" name="hospitality_allowed" value="true"> Hospitality rights confirmed</label>
+    <label class="checkbox"><input type="checkbox" name="in_room_vod_allowed" value="true"> In-room VOD rights confirmed</label>
+    <label>Notes<textarea name="notes" rows="3"></textarea></label>
+    <button type="submit">Add license</button>
+  </form>
+</section>
+</div>
+
+<section class="panel">
+  <div class="panel-head"><h2>Guest translations</h2></div>
+  <form class="translation-grid" method="post" action="/admin/vod/{{ title.id }}/translations">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    {% for lang in languages %}{% set tr = translations.get(lang.code) %}
+    <div class="translation-card"><h3>{{ lang.native_name }}</h3><label>Title<input name="title_{{ lang.code }}" value="{{ tr.title if tr else '' }}"></label><label>Description<textarea name="description_{{ lang.code }}" rows="4">{{ tr.description if tr else '' }}</textarea></label></div>
+    {% endfor %}
+    <div><button class="primary" type="submit">Save translations</button></div>
+  </form>
+</section>
+
+{% if title.content_type == 'movie' %}
+<section class="panel">
+  <div class="panel-head"><h2>Movie media</h2></div>
+  {% if main_asset %}<div class="media-file-row"><strong>{{ main_asset.filename }}</strong><span>{{ (main_asset.size_bytes / 1048576)|round(1) }} MB</span><code>/api/v1/vod/assets/{{ main_asset.id }}/stream</code></div>{% endif %}
+  <form class="form-grid single" method="post" action="/admin/vod/{{ title.id }}/movie-upload" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><label>Video file<input type="file" name="media_file" accept="video/*,.mkv" required></label><button class="primary" type="submit">Upload / replace movie</button>
+  </form>
+</section>
+{% else %}
+<section class="panel">
+  <div class="panel-head"><h2>Seasons & episodes</h2></div>
+  <form class="inline-admin-form" method="post" action="/admin/vod/{{ title.id }}/seasons"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="number" name="season_number" min="0" placeholder="Season no." required><input name="season_title" placeholder="Optional season title"><button type="submit">Add season</button></form>
+  {% for season in title.seasons|sort(attribute='season_number') %}
+  <div class="season-admin"><div class="season-admin-head"><h3>Season {{ season.season_number }}{% if season.title %} · {{ season.title }}{% endif %}</h3><span>{{ season.episodes|length }} episodes</span></div>
+    <form class="episode-add" method="post" action="/admin/vod/seasons/{{ season.id }}/episodes" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="number" name="episode_number" min="0" placeholder="Ep." required><input name="episode_title" placeholder="Episode title" required><input type="file" name="media_file" accept="video/*,.mkv" required><button type="submit">Add episode</button></form>
+    <table><thead><tr><th>Episode</th><th>Title</th><th>Media</th><th>Status</th><th>Actions</th></tr></thead><tbody>{% for ep in season.episodes|sort(attribute='episode_number') %}<tr><td>E{{ '%02d'|format(ep.episode_number) }}</td><td>{{ ep.title }}</td><td>{% if ep.assets %}{{ ep.assets[0].filename }}{% else %}<span class="muted">Missing</span>{% endif %}</td><td>{{ 'Published' if ep.published else 'Draft' }}</td><td><a href="/admin/vod/{{ title.id }}/episodes/{{ ep.id }}/delete">Delete episode</a></td></tr>{% else %}<tr><td colspan="5" class="muted">No episodes.</td></tr>{% endfor %}</tbody></table>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+<section class="panel">
+  <div class="panel-head">
+    <h2>Remove from the library</h2>
+    <a href="/admin/vod/{{ title.id }}/delete">Delete {{ title.content_type }}</a>
+  </div>
+</section>
+{% endblock %}

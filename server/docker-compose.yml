@@ -1,0 +1,73 @@
+x-iptv-settings: &iptv-settings
+  APP_ENV: "${APP_ENV:-production}"
+  DATABASE_URL: "postgresql+psycopg://iptv:${POSTGRES_PASSWORD:?Run python tools/init_env.py}@db:5432/iptv"
+  ADMIN_USERNAME: "${ADMIN_USERNAME:-admin}"
+  ADMIN_PASSWORD: "${ADMIN_PASSWORD:?Run python tools/init_env.py}"
+  SESSION_SECRET: "${SESSION_SECRET:?Run python tools/init_env.py}"
+  FERNET_KEY: "${FERNET_KEY:?Run python tools/init_env.py}"
+  STREAM_SIGNING_KEY: "${STREAM_SIGNING_KEY:?Run python tools/init_env.py}"
+  ADMIN_SECURE_COOKIES: "${ADMIN_SECURE_COOKIES:-false}"
+  ALLOW_PRIVATE_UPSTREAMS: "${ALLOW_PRIVATE_UPSTREAMS:-false}"
+  TV_DEVICE_REGISTRATION: "${TV_DEVICE_REGISTRATION:-true}"
+  TV_VERIFIED_ONLY: "${TV_VERIFIED_ONLY:-true}"
+  IPTV_BRAND: "${IPTV_BRAND:-AFRF IP TV}"
+  VOD_UPLOAD_MAX_BYTES: "${VOD_UPLOAD_MAX_BYTES:-21474836480}"
+  VOD_MEDIA_ROOT: /media/vod
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: iptv
+      POSTGRES_USER: iptv
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Run python tools/init_env.py}"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "iptv", "-d", "iptv"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  app:
+    image: afrf-ip-tv-server:0.5.5
+    build: .
+    restart: unless-stopped
+    environment:
+      <<: *iptv-settings
+      ANDROID_APP_NAME: "${ANDROID_APP_NAME:-AFRF IP TV}"
+      ANDROID_APP_VERSION: "${ANDROID_APP_VERSION:-}"
+      ANDROID_APK_PATH: "${ANDROID_APK_PATH:-}"
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${IPTV_BIND:-127.0.0.1}:${IPTV_PORT:-8080}:8080"
+    volumes:
+      - vod_media:/media
+    healthcheck: &app-health
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/health', timeout=3).close()"]
+      interval: 10s
+      timeout: 4s
+      retries: 6
+      start_period: 15s
+
+  playback-checker:
+    image: afrf-ip-tv-server:0.5.5
+    pull_policy: never
+    init: true
+    restart: unless-stopped
+    command: ["/bin/sh", "/app/tools/playback-checker.sh"]
+    environment:
+      <<: *iptv-settings
+      VOD_CLEANUP_ENABLED: "false"
+      CHECK_INTERVAL_SECONDS: "${CHECK_INTERVAL_SECONDS:-30}"
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck: *app-health
+
+volumes:
+  db_data:
+  vod_media:

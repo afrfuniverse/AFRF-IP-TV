@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ product_name }} · TV</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/tv.css">
+  <link rel="stylesheet" href="/static/tv-theme.css">
+</head>
+<body>
+  <main id="tv-app" class="tv-shell crow-shell" data-tv-brand="{{ product_name }}">
+    <section id="language-screen" class="screen crow-welcome" aria-labelledby="language-title">
+      <div class="crow-welcome-panel">
+        <p class="crow-wordmark" dir="ltr">{{ product_name }}</p>
+        <h1 id="language-title">Select your language</h1>
+        <div id="language-grid" class="language-grid"></div>
+      </div>
+    </section>
+
+    <section id="home-screen" class="screen hidden" aria-labelledby="crow-hero-heading">
+      <header class="tv-header crow-header">
+        <p class="crow-wordmark" dir="ltr">{{ product_name }}</p>
+        <div class="header-actions">
+          <span id="room-title" class="room-badge"></span>
+          <button id="change-language" class="ghost-button" type="button">Language</button>
+        </div>
+      </header>
+
+      <div class="crow-hero">
+        <div class="crow-hero-copy">
+          <p id="hero-title" class="crow-kicker">Welcome</p>
+          <h1 id="crow-hero-heading" dir="ltr">{{ product_name }}</h1>
+          <button class="tile crow-primary" data-route="live" type="button">
+            <span class="crow-play-icon" aria-hidden="true"></span>
+            <strong data-i18n="live_tv">Live TV</strong>
+          </button>
+        </div>
+      </div>
+
+      <nav class="tile-grid crow-home-menu" aria-label="Entertainment">
+        <button class="tile" data-route="movies" type="button">
+          <span class="crow-nav-symbol" aria-hidden="true">▰</span>
+          <strong data-i18n="movies">Movies</strong>
+        </button>
+        <button class="tile" data-route="series" type="button">
+          <span class="crow-nav-symbol" aria-hidden="true">▥</span>
+          <strong data-i18n="series">Series</strong>
+        </button>
+      </nav>
+      <span id="welcome-text" class="hidden"></span>
+      <span id="device-message" class="hidden"></span>
+      <span id="connected-label" class="hidden"></span>
+      <span id="device-id-label" class="hidden"></span>
+    </section>
+
+    <section id="live-screen" class="screen hidden" aria-labelledby="live-title">
+      <header class="tv-header crow-header live-header">
+        <div class="live-title-row">
+          <button id="live-back" class="back-button" type="button" aria-label="Back"><span class="crow-back-glyph" aria-hidden="true">←</span></button>
+          <h1 id="live-title">Live TV</h1>
+        </div>
+        <p id="live-room-label" class="room-badge" dir="auto">{{ product_name }}</p>
+        <span id="live-eyebrow" class="hidden"></span>
+      </header>
+
+      <div class="live-layout">
+        <aside class="channel-browser" aria-label="Channel list">
+          <div class="crow-filter-row">
+            <button id="tv-category-toggle" class="ghost-button" type="button" aria-controls="tv-category-picker" aria-expanded="false">
+              <span data-i18n="tv_categories">Categories</span>
+              <span id="tv-category-current" dir="auto">All channels</span>
+              <span aria-hidden="true">⌄</span>
+            </button>
+          </div>
+          <div class="category-nav">
+            <button id="category-prev" class="category-arrow" type="button" aria-label="Previous categories">‹</button>
+            <div id="category-strip" class="category-strip" aria-label="Channel categories"></div>
+            <button id="category-next" class="category-arrow" type="button" aria-label="Next categories">›</button>
+          </div>
+          <div class="channel-search-wrap">
+            <input id="channel-search" class="channel-search" type="search" autocomplete="off" placeholder="Search channels…" aria-label="Search channels">
+            <div id="channel-summary" class="channel-summary" aria-live="polite"></div>
+            <p id="tv-catalog-status" class="channel-summary hidden" role="status"></p>
+          </div>
+          <div id="channel-list" class="channel-list"></div>
+          <button id="load-more-channels" class="load-more hidden" type="button">Load more</button>
+        </aside>
+
+        <section class="player-panel" aria-label="Live player">
+          <div class="video-stage">
+            <video id="live-video" playsinline controls tabindex="-1"></video>
+            <div id="player-placeholder" class="player-placeholder">
+              <div class="crow-display-icon" aria-hidden="true"><span class="crow-play-icon"></span></div>
+              <strong id="choose-channel-label">Choose a channel</strong>
+            </div>
+            <div id="player-loading" class="player-loading hidden" role="status">Loading…</div>
+          </div>
+          <div id="player-error" class="player-error hidden" role="alert"></div>
+
+          <div class="crow-player-footer">
+            <div class="now-playing-card hidden">
+              <div id="now-playing-logo" class="now-playing-logo">TV</div>
+              <div class="now-playing-copy">
+                <span id="now-playing-label">Now playing</span>
+                <strong id="now-playing-name" dir="auto">—</strong>
+                <small id="now-playing-group" dir="auto"></small>
+              </div>
+            </div>
+            <div class="crow-player-actions">
+              <button id="tv-player-back" class="ghost-button" type="button" data-i18n="tv_channels">Channel list</button>
+              <button id="tv-theater-toggle" class="ghost-button" type="button" data-i18n="tv_fullscreen" aria-pressed="false">Full screen</button>
+            </div>
+          </div>
+          <p id="browser-stream-note" class="hidden"></p>
+        </section>
+      </div>
+      <div id="tv-category-picker" class="crow-category-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tv-category-heading">
+        <div class="crow-category-panel">
+          <div class="crow-category-head">
+            <h2 id="tv-category-heading" data-i18n="tv_categories">Categories</h2>
+            <button id="tv-category-close" class="ghost-button" type="button" data-i18n="back">Back</button>
+          </div>
+          <div id="tv-category-grid" class="crow-category-grid"></div>
+        </div>
+      </div>
+      <p class="crow-remote-hint" data-i18n="tv_remote_hint">Arrows to move · OK to select · Back to return</p>
+    </section>
+
+
+
+<section id="vod-screen" class="screen hidden">
+  <header class="tv-header live-header">
+    <div class="live-title-row"><button id="vod-back" class="back-button">←</button><div><div id="vod-eyebrow" class="eyebrow">VOD</div><h1 id="vod-title">Movies</h1></div></div>
+    <div id="vod-room-label" class="room-badge"></div>
+  </header>
+  <div id="vod-grid" class="vod-grid"></div>
+</section>
+
+<section id="vod-detail-screen" class="screen hidden">
+  <header class="tv-header live-header"><div class="live-title-row"><button id="vod-detail-back" class="back-button">←</button><div><div id="vod-detail-type" class="eyebrow"></div><h1 id="vod-detail-title">—</h1></div></div></header>
+  <div class="vod-detail-tv">
+    <div id="vod-detail-poster" class="vod-detail-poster">▶</div>
+    <div class="vod-detail-copy"><div id="vod-detail-meta" class="vod-meta"></div><p id="vod-detail-description"></p><div id="vod-detail-actions"></div><div id="vod-seasons" class="vod-seasons"></div></div>
+  </div>
+</section>
+
+<section id="vod-player-screen" class="screen hidden">
+  <header class="tv-header live-header"><div class="live-title-row"><button id="vod-player-back" class="back-button">←</button><div><div class="eyebrow" data-i18n="now_playing">Now playing</div><h1 id="vod-player-title">—</h1></div></div></header>
+  <div class="vod-player-stage"><video id="vod-video" controls playsinline></video><div id="vod-player-error" class="player-error hidden"></div></div>
+</section>
+
+    <div id="toast" class="toast hidden"></div>
+  </main>
+  <script src="/static/vendor/hls.js-1.6.16/hls.min.js"></script>
+  <script src="/static/vendor/mpegts.js-1.8.0/mpegts.js"></script>
+  <script src="/static/tv.js"></script>
+</body>
+</html>

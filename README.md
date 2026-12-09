@@ -22,7 +22,7 @@ Media3 plays the portal's stream and asks the portal for a compatible stream whe
 
 ## Run your own IPTV server
 
-The companion AFRF IP TV Server includes an administration dashboard with the signed Android TV installer and tools to upload and delete movies, episodes, and series. Its Docker Compose setup also runs the channel verification service. [Server source and installation instructions](https://github.com/afrfuniverse/AFRF-IP-TV-Server)
+The server in this repository includes an administration dashboard with the signed Android TV installer and tools to upload and delete movies, episodes, and series. The Docker Compose setup runs the portal, PostgreSQL, and the channel verification service. [Server source and installation instructions](server/) · [Server release](https://github.com/afrfuniverse/AFRF-IP-TV/releases/tag/server-v0.5.5)
 
 ## Portal integration
 

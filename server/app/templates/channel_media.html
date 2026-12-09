@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Media Diagnostics · {{ product_name }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <a class="muted" href="/admin/channels">← Channels</a>
+    <h1 style="margin-top:8px">{{ channel.name }}</h1>
+    <p>{{ channel.source.name }} · {{ channel.group_title or "Other" }} · Channel #{{ channel.id }}</p>
+  </div>
+  <span class="pill {% if compatibility.compatible %}ok{% else %}warn{% endif %}">
+    {% if compatibility.compatible %}DIRECT PLAY{% else %}FALLBACK RECOMMENDED{% endif %}
+  </span>
+</header>
+
+<div class="media-grid">
+<section class="panel">
+  <div class="panel-head"><h2>Playback policy</h2></div>
+  <div class="media-section">
+    <p class="muted">Auto uses Direct Play when the browser-safe codec test passes, otherwise one shared FFmpeg HLS session is created for the channel.</p>
+    <form method="post" action="/admin/channels/{{ channel.id }}/playback-mode" class="mode-form">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label><input type="radio" name="playback_mode" value="auto" {% if channel.playback_mode == 'auto' %}checked{% endif %}> Auto</label>
+      <label><input type="radio" name="playback_mode" value="direct" {% if channel.playback_mode == 'direct' %}checked{% endif %}> Direct only</label>
+      <label><input type="radio" name="playback_mode" value="transcode" {% if channel.playback_mode == 'transcode' %}checked{% endif %}> Force transcode</label>
+      <button class="primary" type="submit">Save policy</button>
+    </form>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Shared transcode session</h2></div>
+  <div class="media-section">
+    {% if transcode.active %}
+      <div class="big-state ok-text">ACTIVE</div>
+      <p>One FFmpeg process is serving every viewer currently watching this channel.</p>
+      <p class="mono">
+        Profile: {{ transcode.plan.profile }} ·
+        Video: {{ transcode.plan.video }} · Audio: {{ transcode.plan.audio }}
+      </p>
+    {% else %}
+      <div class="big-state muted">IDLE</div>
+      <p class="muted">FFmpeg starts only when needed and stops automatically after the channel is no longer being watched.</p>
+    {% endif %}
+
+    <form method="post" action="/admin/channels/{{ channel.id }}/test-transcode" style="margin-top:14px">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button type="submit">Run fallback test</button>
+    </form>
+
+    {% if transcode.last_error %}
+      <div class="transcode-error-box">
+        <strong>Last FFmpeg failure · {{ transcode.last_error.kind }}</strong>
+        <small>{{ transcode.last_error.at }}</small>
+        <pre>{{ transcode.last_error.detail }}</pre>
+      </div>
+    {% endif %}
+  </div>
+</section>
+</div>
+
+<section class="panel">
+  <div class="panel-head"><h2>FFprobe diagnostics</h2></div>
+  {% if probe_error %}
+    <div class="media-section"><div class="alert error">{{ probe_error }}</div></div>
+  {% else %}
+  <div class="diag-grid">
+    <div><span>Container</span><strong>{{ probe.format_name }}</strong></div>
+    <div><span>Transport engine</span><strong>{{ transport }}</strong></div>
+    <div><span>Browser direct</span><strong class="{% if compatibility.compatible %}ok-text{% else %}warn-text{% endif %}">{{ "Yes" if compatibility.compatible else "No" }}</strong></div>
+    <div><span>Reason</span><strong>{{ compatibility.reason }}</strong></div>
+    <div><span>Video codec</span><strong>{{ probe.video.codec if probe.video else "—" }}</strong></div>
+    <div><span>Pixel format</span><strong>{{ probe.video.pix_fmt if probe.video else "—" }}</strong></div>
+    <div><span>Resolution</span><strong>{% if probe.video %}{{ probe.video.width or "?" }} × {{ probe.video.height or "?" }}{% else %}—{% endif %}</strong></div>
+    <div><span>FPS</span><strong>{{ probe.video.fps if probe.video else "—" }}</strong></div>
+    <div><span>Audio codec</span><strong>{{ probe.audio.codec if probe.audio else "—" }}</strong></div>
+    <div><span>Audio channels</span><strong>{{ probe.audio.channels if probe.audio else "—" }}</strong></div>
+    <div><span>Fallback video</span><strong>{{ plan.video }} · max {{ plan.max_width }}×{{ plan.max_height }}</strong></div>
+    <div><span>Fallback audio</span><strong>{{ plan.audio }}</strong></div>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

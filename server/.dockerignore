@@ -1,0 +1,10 @@
+**
+!Dockerfile
+!requirements.txt
+!app/
+!app/**
+!tools/
+!tools/cache_android_apk.py
+!tools/playback-checker.sh
+**/__pycache__/
+**/*.pyc
