@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_retry">Retry</string>
+    <string name="live_web_player">Web player</string>
+    <string name="live_back">Channel list</string>
+    <string name="live_failed">This channel is unavailable.</string>
+    <string name="live_compatibility">Trying compatible playback…</string>
+    <string name="live_switch">Up / down switches channels</string>
+    <string name="live_loading">Loading live TV…</string>
+    <string name="live_now">Now: %1$s</string>
+    <string name="live_next">Next: %1$s</string>
+</resources>

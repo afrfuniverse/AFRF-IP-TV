@@ -1,0 +1,7 @@
+AFRF IP TV includes the following components distributed under the Apache License, Version 2.0:
+
+AndroidX and Media3 — The Android Open Source Project
+OkHttp and Okio — Square, Inc.
+Kotlin standard library — JetBrains and Kotlin contributors
+
+See Apache-2.0.txt for the license terms and AFRF-IP-TV-MIT.txt for the client license.

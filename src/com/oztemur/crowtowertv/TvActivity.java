@@ -15,6 +15,8 @@ import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
+import android.webkit.WebMessage;
+import android.webkit.WebMessagePort;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -28,14 +30,19 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.Collections;
 
 public final class TvActivity extends Activity {
-    private static final String DEFAULT_ORIGIN = "http://10.10.60.82:8080";
-    private static final String STAFF_ORIGIN = "http://192.168.50.82:8080";
     private static final int GOLD = Color.rgb(248, 217, 147);
     private static final int FOREST = Color.rgb(16, 25, 20);
     private static final int CREAM = Color.rgb(255, 246, 223);
@@ -45,6 +52,8 @@ public final class TvActivity extends Activity {
     private WebView web;
     private View overlay;
     private View customVideo;
+    private WebMessagePort livePort;
+    private NativeLive nativeLive;
     private WebChromeClient.CustomViewCallback customCallback;
     private AlertDialog settings;
     private long generation;
@@ -59,11 +68,11 @@ public final class TvActivity extends Activity {
         root.setBackgroundColor(FOREST);
         setContentView(root);
         applyImmersiveMode();
-        String savedUrl = getPreferences(MODE_PRIVATE).getString("origin", DEFAULT_ORIGIN);
+        String savedUrl = getPreferences(MODE_PRIVATE).getString("origin", BuildConfig.DEFAULT_ORIGIN);
         try {
             origin = parseOrigin(savedUrl);
         } catch (IllegalArgumentException invalid) {
-            origin = parseOrigin(DEFAULT_ORIGIN);
+            origin = null;
         }
         createWeb();
         loadHotel();
@@ -117,6 +126,7 @@ public final class TvActivity extends Activity {
                         "document.addEventListener('error',event=>{const image=event.target;"
                         + "if(image instanceof HTMLImageElement&&image.matches('#now-playing-logo img'))"
                         + "image.parentElement.textContent='TV';},true);", null);
+                    connectLiveBridge(view, request);
                     removeOverlay();
                     view.setVisibility(View.VISIBLE);
                     view.requestFocus();
@@ -141,6 +151,7 @@ public final class TvActivity extends Activity {
             @Override
             public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
                 if (view != web) return true;
+                clearLiveBridge();
                 root.removeView(view);
                 view.destroy();
                 web = null;
@@ -177,11 +188,75 @@ public final class TvActivity extends Activity {
         root.addView(web, 0, new FrameLayout.LayoutParams(-1, -1));
     }
 
+    private void connectLiveBridge(WebView view, long document) {
+        String script;
+        try (InputStream input = getAssets().open("live-bridge.js");
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[4096];
+            int count;
+            while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+            script = new String(output.toByteArray(), StandardCharsets.UTF_8);
+        } catch (IOException ignored) {
+            return;
+        }
+        view.evaluateJavascript(script, ignored -> {
+            if (view != web || document != generation || !firstPageReady) return;
+            WebMessagePort[] ports = view.createWebMessageChannel();
+            livePort = ports[0];
+            livePort.setWebMessageCallback(new WebMessagePort.WebMessageCallback() {
+                @Override
+                public void onMessage(WebMessagePort port, WebMessage message) {
+                    if (port != livePort || document != generation || !firstPageReady || overlay != null) return;
+                    try {
+                        JSONObject selection = new JSONObject(message.getData());
+                        long id = selection.getLong("id");
+                        if (id < 1) return;
+                        if (nativeLive == null) {
+                            nativeLive = new NativeLive(TvActivity.this, origin.toString(), TvActivity.this::liveAction);
+                            root.addView(nativeLive, new FrameLayout.LayoutParams(-1, -1));
+                        }
+                        nativeLive.select(id, selection.optString("name", "Live TV"), selection.optString("locale", "en"));
+                    } catch (JSONException ignored) {
+                        // Only channel selection messages are handled.
+                    }
+                }
+            });
+            view.postWebMessage(new WebMessage("AFRF live TV", new WebMessagePort[]{ports[1]}), Uri.parse(origin.toString()));
+        });
+    }
+
+    private void liveAction(String action) {
+        if ("focus".equals(action) || "browser".equals(action)) {
+            removeNativeLive();
+            if (web != null) web.requestFocus();
+        }
+        if (livePort != null) livePort.postMessage(new WebMessage(action));
+    }
+
+    private void removeNativeLive() {
+        if (nativeLive == null) return;
+        nativeLive.release();
+        root.removeView(nativeLive);
+        nativeLive = null;
+    }
+
+    private void clearLiveBridge() {
+        removeNativeLive();
+        if (livePort == null) return;
+        livePort.close();
+        livePort = null;
+    }
+
     private void loadHotel() {
+        clearLiveBridge();
         if (web == null) createWeb();
         firstPageReady = false;
         backPending = false;
         long request = ++generation;
+        if (origin == null) {
+            showStatus("Set a server address to get started.", true);
+            return;
+        }
         showStatus("Connecting to the hotel…", false);
         web.stopLoading();
         web.loadUrl(origin.toString() + "/tv");
@@ -212,24 +287,30 @@ public final class TvActivity extends Activity {
         TextView title = label(getString(R.string.app_name), 32, CREAM);
         panel.addView(title);
         panel.addView(label(message, 21, GOLD));
-        Button retry = null;
+        Button initialFocus = null;
         if (recovery) {
-            panel.addView(label(origin + "  •  Connect to the hotel TV network.", 16, CREAM));
+            if (origin != null) {
+                panel.addView(label(origin + "  •  Connect to the TV network.", 16, CREAM));
+            }
             LinearLayout actions = new LinearLayout(this);
             actions.setGravity(Gravity.CENTER);
-            retry = new Button(this);
-            retry.setText("Retry");
-            retry.setOnClickListener(v -> loadHotel());
-            actions.addView(retry);
+            if (origin != null) {
+                Button retry = new Button(this);
+                retry.setText("Retry");
+                retry.setOnClickListener(v -> loadHotel());
+                actions.addView(retry);
+                initialFocus = retry;
+            }
             Button configure = new Button(this);
             configure.setText("Server address");
             configure.setOnClickListener(v -> openServerSettings());
             actions.addView(configure);
+            if (initialFocus == null) initialFocus = configure;
             panel.addView(actions);
         }
         overlay = panel;
         root.addView(overlay, new FrameLayout.LayoutParams(-1, -1));
-        if (retry != null) retry.requestFocus();
+        if (initialFocus != null) initialFocus.requestFocus();
     }
 
     private TextView label(String text, int size, int color) {
@@ -253,27 +334,29 @@ public final class TvActivity extends Activity {
         EditText address = new EditText(this);
         address.setSingleLine(true);
         address.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
-        address.setText(origin.toString());
+        address.setText(origin == null ? "" : origin.toString());
         address.setSelectAllOnFocus(true);
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(24), dp(10), dp(24), 0);
         content.addView(address, new LinearLayout.LayoutParams(-1, -2));
 
-        settings = new AlertDialog.Builder(this)
-            .setTitle("Hotel server address")
+        AlertDialog.Builder form = new AlertDialog.Builder(this)
+            .setTitle("TV server address")
             .setView(content)
             .setNegativeButton("Cancel", null)
-            .setNeutralButton("Alternate LAN", (dialog, which) -> saveOrigin(parseOrigin(STAFF_ORIGIN)))
-            .setPositiveButton("Connect", null)
-            .create();
+            .setPositiveButton("Connect", null);
+        if (!BuildConfig.ALTERNATE_ORIGIN.isEmpty()) {
+            form.setNeutralButton("Alternate LAN", (dialog, which) -> saveOrigin(parseOrigin(BuildConfig.ALTERNATE_ORIGIN)));
+        }
+        settings = form.create();
         settings.setOnShowListener(dialog -> settings.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             try {
                 URI updated = parseOrigin(address.getText().toString());
                 settings.dismiss();
                 saveOrigin(updated);
             } catch (IllegalArgumentException invalid) {
-                address.setError("Enter a private hotel IPv4 address, for example 10.10.60.82:8080");
+                address.setError("Enter a private IPv4 address, for example 192.168.1.10:8080");
             }
         }));
         settings.setOnDismissListener(dialog -> applyImmersiveMode());
@@ -339,6 +422,8 @@ public final class TvActivity extends Activity {
             return true;
         }
 
+        if (nativeLive != null) return nativeLive.handleKey(event) || super.dispatchKeyEvent(event);
+
         if (firstPageReady && overlay == null && customVideo == null && web != null) {
             String key = null;
             switch (code) {
@@ -383,7 +468,9 @@ public final class TvActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (customVideo != null) {
+        if (nativeLive != null) {
+            liveAction("focus");
+        } else if (customVideo != null) {
             dismissNativeVideo();
         } else if (web != null && firstPageReady && overlay == null) {
             if (backPending) return;
@@ -431,6 +518,7 @@ public final class TvActivity extends Activity {
 
     @Override
     protected void onPause() {
+        if (nativeLive != null) nativeLive.suspend(true);
         if (web != null) web.onPause();
         super.onPause();
     }
@@ -439,10 +527,12 @@ public final class TvActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (web != null) web.onResume();
+        if (nativeLive != null) nativeLive.suspend(false);
     }
 
     @Override
     protected void onDestroy() {
+        clearLiveBridge();
         handler.removeCallbacksAndMessages(null);
         if (web != null) {
             root.removeView(web);

@@ -1,0 +1,63 @@
+plugins {
+    id 'com.android.application' version '9.3.0'
+}
+
+def quoted = { value -> groovy.json.JsonOutput.toJson(value) }
+
+android {
+    namespace 'com.oztemur.crowtowertv'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.oztemur.crowtowertv'
+        minSdk 23
+        targetSdk 35
+        versionCode 3
+        versionName '1.1.0'
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    flavorDimensions += 'audience'
+    productFlavors {
+        community {
+            dimension 'audience'
+            buildConfigField 'String', 'DEFAULT_ORIGIN', '""'
+            buildConfigField 'String', 'ALTERNATE_ORIGIN', '""'
+        }
+        hotel {
+            dimension 'audience'
+            buildConfigField 'String', 'DEFAULT_ORIGIN', quoted(providers.gradleProperty('hotelOrigin').getOrElse(''))
+            buildConfigField 'String', 'ALTERNATE_ORIGIN', quoted(providers.gradleProperty('hotelAlternateOrigin').getOrElse(''))
+        }
+    }
+
+    sourceSets {
+        hotel.res.srcDirs = ['variants/hotel/res']
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            java.srcDirs = ['src']
+            res.srcDirs = ['res']
+            assets.srcDirs = ['assets']
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    packaging {
+        resources.excludes += ['META-INF/DEPENDENCIES']
+    }
+}
+
+dependencies {
+    def media3 = '1.10.1'
+    implementation "androidx.media3:media3-exoplayer:${media3}"
+    implementation "androidx.media3:media3-exoplayer-hls:${media3}"
+    implementation "androidx.media3:media3-datasource-okhttp:${media3}"
+    implementation "androidx.media3:media3-ui:${media3}"
+}

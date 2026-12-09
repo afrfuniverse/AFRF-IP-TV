@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_retry">Повторить</string>
+    <string name="live_web_player">Веб-плеер</string>
+    <string name="live_back">Список каналов</string>
+    <string name="live_failed">Этот канал сейчас недоступен.</string>
+    <string name="live_compatibility">Подключаем совместимый поток…</string>
+    <string name="live_switch">Вверх / вниз — смена канала</string>
+    <string name="live_loading">Загружаем эфир…</string>
+    <string name="live_now">Сейчас: %1$s</string>
+    <string name="live_next">Далее: %1$s</string>
+</resources>

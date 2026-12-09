@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_retry">Yeniden dene</string>
+    <string name="live_web_player">Web oynatıcı</string>
+    <string name="live_back">Kanal listesi</string>
+    <string name="live_failed">Bu kanal şu anda oynatılamıyor.</string>
+    <string name="live_compatibility">Uyumlu yayın deneniyor…</string>
+    <string name="live_switch">Yukarı / aşağı ile kanal değiştir</string>
+    <string name="live_loading">Canlı TV yükleniyor…</string>
+    <string name="live_now">Şimdi: %1$s</string>
+    <string name="live_next">Sonraki: %1$s</string>
+</resources>

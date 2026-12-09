@@ -1,25 +1,39 @@
 # AFRF IP TV
 
-AFRF IP TV opens the Crow Tower Hotel IPTV portal on Android TV. Use the directional buttons, OK, and Back to browse channel groups, search, and watch live TV. The channel catalog and playback come from the hotel server.
+An Android TV client for a compatible, self-hosted IPTV portal. Use the TV remote to browse the portal's channels, switch channels in full screen, and return to the same channel in the list. The portal supplies the catalog and streams.
 
-[Download AFRF IP TV 1.0.1 for Android TV](https://github.com/afrfuniverse/AFRF-IP-TV/releases/download/v1.0.1/AFRF-IP-TV-1.0.1.apk)
+[Download the signed Android TV APK](https://github.com/afrfuniverse/AFRF-IP-TV/releases/latest)
 
-## Install on a TV
+## Screenshots
 
-1. Connect the TV to the hotel network.
-2. Transfer the signed APK to the TV and open it in a file manager. If Android asks, allow installation from that file manager.
-3. Open **AFRF IP TV** from the apps screen.
+These Android TV emulator captures use sample channels and a generated video signal.
 
-The app requires Android 6.0 or later. The APK from Releases updates Crow Tower TV 1.0.0 in place. The app uses a private hotel address by default. If the TV cannot connect, **Server address** lets you enter the private IPv4 address of a compatible IPTV portal.
+| First launch | Native player and programme information |
+| --- | --- |
+| ![AFRF IP TV server setup](docs/screenshots/setup.png) | ![Native player with Now and Next programme titles](docs/screenshots/live-player.png) |
 
-## Build from source
+## Use on Android TV
 
-On Windows, install PowerShell 7, Python 3, a JDK, Android SDK Platform 36, and Android SDK Build-Tools 36.0.0. Set `JAVA_HOME` and `ANDROID_HOME` to the JDK and SDK directories.
+1. Install the APK on an Android TV device running Android 6.0 or later.
+2. Connect the TV to the same private network as your IPTV portal. In **Server address**, enter its private IPv4 address and port, then select **Connect**.
+3. Choose a channel. Up and Down switch among the channels in the current list. Back returns to the list. If the remote has a Last Channel button, it switches between the last two channels played in that list.
+
+Media3 plays the portal's stream and asks the portal for a compatible stream when direct playback fails and the server allows conversion. The **Web player** option opens the portal's player. The app displays **Now** and **Next** when the portal provides programme titles.
+
+## Portal integration
+
+The portal serves `/tv`, with channels identified by `#channel-list .channel-card[data-channel-id]`. The app requests `/api/v1/tv/channels/{id}/playback` and uses `/api/v1/tv/channels/{id}/transcode` when compatible playback is allowed. Stream and segment URLs stay on the selected server. The playback response can include the optional string fields `now_playing` and `next_program`.
+
+## Build
+
+Use JDK 17 or later and install Android SDK Platform 36 and Build-Tools 36.0.0. Set `JAVA_HOME` and `ANDROID_HOME`, then build with the Gradle wrapper.
 
 ```powershell
-pwsh -File .\Build-AFRF-IP-TV.ps1
+.\gradlew.bat assembleCommunityRelease
 ```
 
-The build writes `build/AFRF-IP-TV-1.0.1.apk` and generates a local signing key on the first run. Keep using the same key for updates to your own build. For updates to the hotel's installed app, use the signed APK from Releases.
+The public variant appears as **AFRF IP TV** and asks for a server address on first launch. The `assembleHotelRelease` task builds the hotel-branded version. Provide its default addresses locally with the Gradle properties `hotelOrigin` and `hotelAlternateOrigin`. Release APKs built from source are unsigned. The signed GitHub APK can update the previous GitHub release in place.
 
-The `artwork/` folder contains the launcher icon and banner. On Windows with Pillow installed, `python make_brand.py` regenerates the artwork and its Android resources.
+## License
+
+[MIT](LICENSE), copyright 2026 Alireza Foroughifar. [Third-party notices](assets/licenses/THIRD-PARTY.txt).

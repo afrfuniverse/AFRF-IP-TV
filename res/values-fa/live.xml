@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_retry">تلاش دوباره</string>
+    <string name="live_web_player">پخش‌کنندهٔ وب</string>
+    <string name="live_back">فهرست کانال‌ها</string>
+    <string name="live_failed">این کانال فعلاً در دسترس نیست.</string>
+    <string name="live_compatibility">در حال آزمایش پخش سازگار…</string>
+    <string name="live_switch">بالا و پایین برای تغییر کانال</string>
+    <string name="live_loading">در حال باز کردن پخش زنده…</string>
+    <string name="live_now">الان: %1$s</string>
+    <string name="live_next">بعدی: %1$s</string>
+</resources>
